@@ -1,0 +1,153 @@
+import 'package:app_academico/features/academic_program/providers/academic.program.provider.dart';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/router/widgets/info.title.dart';
+import '../../academic_program/model/academic.program.model.dart';
+import '../providers/student.provider.dart';
+import '../models/student.model.dart';
+
+class StudentDetailPage extends StatelessWidget {
+  final String id;
+
+  const StudentDetailPage({super.key, required this.id});
+
+  @override
+  Widget build(BuildContext context) {
+    /// Provider
+    final provider = context.watch<StudentProvider>();
+    final providerAcademic = context.watch<AcademicProgramProvider>();
+
+    /// Convertir id a int
+    final studentId = int.tryParse(id);
+
+    /// Buscar estudiante
+    final Student? student = studentId != null
+        ? provider.getById(studentId)
+        : null;
+
+    final AcademicProgram? academicProgram = student != null
+        ? providerAcademic.getById(student.academicProgramId)
+        : null;
+
+    /// Si no existe
+    if (student == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Estudiante')),
+        body: const Center(child: Text('Estudiante no encontrado')),
+      );
+    }
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('${student.firstName} ${student.lastName}'),
+
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.edit),
+            onPressed: () async {
+              final result = await context.push(
+                '/student/form',
+                extra: student,
+              );
+
+              if (result == true && context.mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Estudiante actualizado correctamente'),
+                  ),
+                );
+              }
+            },
+          ),
+        ],
+      ),
+
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            /// FOTO
+            CircleAvatar(
+              radius: 60,
+              backgroundImage: student.photoUrl.isNotEmpty
+                  ? AssetImage(student.photoUrl)
+                  : null,
+              child: student.photoUrl.isEmpty
+                  ? const Icon(Icons.person, size: 60)
+                  : null,
+            ),
+
+            const SizedBox(height: 20),
+
+            /// NOMBRE
+            Text(
+              '${student.firstName} ${student.lastName}',
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
+
+            const SizedBox(height: 10),
+
+            /// CÓDIGO
+            Text(
+              'Código: ${student.code}',
+              style: const TextStyle(fontSize: 16),
+            ),
+
+            const SizedBox(height: 10),
+
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.indigo.withOpacity(.1),
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.school, size: 16, color: Colors.indigo),
+                  const SizedBox(width: 6),
+                  Text(
+                    academicProgram?.name ?? 'Sin carrera',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.indigo,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+
+            const Divider(height: 30),
+
+            InfoTile(Icons.badge, "Género", student.gender),
+            InfoTile(Icons.email, "Email", student.email),
+            InfoTile(Icons.phone, "Teléfono", student.phone),
+            InfoTile(
+              Icons.cake,
+              "Fecha nacimiento",
+              "${student.birthDate.day}/${student.birthDate.month}/${student.birthDate.year}",
+            ),
+
+            const SizedBox(height: 30),
+
+            /// BOTÓN CHAT
+            FilledButton.icon(
+              onPressed: () {
+                context.push('/chat');
+              },
+              icon: const Icon(Icons.chat),
+              label: const Text('Abrir Chat'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
